@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>For You</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    body {
+      background-color: #08080a;
+      overflow: hidden;
+      font-family: 'Courier New', Courier, monospace;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      color: #fff;
+    }
+    canvas {
+      display: block;
+    }
+    #photoStatus {
+      display: none;
+      position: fixed;
+      top: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      max-width: calc(100vw - 32px);
+      padding: 10px 14px;
+      border: 1px solid #ff4d6d;
+      border-radius: 8px;
+      background: rgba(8, 8, 10, 0.9);
+      color: #fff;
+      font-size: 14px;
+      text-align: center;
+      z-index: 20;
+    }
+    /* Start Overlay taaki click karte hi song + animation ek saath chale */
+    #startScreen {
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(ellipse at 50% 42%, rgba(255, 77, 109, 0.13), transparent 48%),
+        rgba(8, 8, 10, 0.97);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 10;
+      transition: opacity 0.6s ease;
+    }
+    .intro-card {
+      position: relative;
+      width: min(440px, calc(100vw - 36px));
+      padding: 46px 30px 34px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 120, 144, 0.28);
+      border-radius: 28px;
+      background: linear-gradient(145deg, rgba(35, 23, 31, 0.96), rgba(13, 13, 17, 0.96));
+      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.5), 0 0 55px rgba(255, 77, 109, 0.1);
+      text-align: center;
+      animation: cardEntrance 0.8s cubic-bezier(0.2, 0.75, 0.25, 1) both;
+    }
+    .intro-card::before,
+    .intro-card::after {
+      content: "";
+      position: absolute;
+      border: 1px solid rgba(255, 120, 144, 0.12);
+      border-radius: 50%;
+      pointer-events: none;
+    }
+    .intro-card::before {
+      width: 230px;
+      height: 230px;
+      top: -160px;
+      left: calc(50% - 115px);
+      box-shadow: 0 0 0 24px rgba(255, 120, 144, 0.025), 0 0 45px rgba(255, 77, 109, 0.12);
+    }
+    .intro-card::after {
+      width: 90px;
+      height: 90px;
+      right: -56px;
+      bottom: -56px;
+      box-shadow: 0 0 0 14px rgba(255, 120, 144, 0.025);
+    }
+    .intro-card > * {
+      position: relative;
+      z-index: 1;
+    }
+    .intro-heart {
+      display: grid;
+      width: 54px;
+      height: 54px;
+      margin: 0 auto 24px;
+      place-items: center;
+      border: 1px solid rgba(255, 120, 144, 0.35);
+      border-radius: 50%;
+      color: #ff91a7;
+      font-size: 24px;
+      box-shadow: 0 0 26px rgba(255, 77, 109, 0.14);
+      animation: heartGlow 2.8s ease-in-out infinite;
+    }
+    .intro-eyebrow {
+      margin-bottom: 12px;
+      color: #ff9bad;
+      font-size: 11px;
+      letter-spacing: 4px;
+    }
+    .intro-title {
+      margin-bottom: 12px;
+      font-family: Georgia, 'Times New Roman', serif;
+      font-size: clamp(26px, 5vw, 34px);
+      font-weight: normal;
+      letter-spacing: 0.3px;
+    }
+    .intro-copy {
+      margin-bottom: 28px;
+      color: rgba(255, 255, 255, 0.68);
+      font-size: 13px;
+      line-height: 1.7;
+    }
+    #startBtn {
+      display: inline-flex;
+      min-width: 240px;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 15px 28px;
+      font-size: 15px;
+      font-family: inherit;
+      letter-spacing: 2px;
+      color: #fff;
+      background: linear-gradient(110deg, #ed4264, #ff7189);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      border-radius: 30px;
+      cursor: pointer;
+      transition: transform 0.25s ease, box-shadow 0.25s ease, filter 0.25s ease;
+      box-shadow: 0 8px 26px rgba(255, 77, 109, 0.28), inset 0 1px rgba(255, 255, 255, 0.2);
+    }
+    #startBtn:hover {
+      filter: brightness(1.08);
+      box-shadow: 0 10px 34px rgba(255, 77, 109, 0.45), inset 0 1px rgba(255, 255, 255, 0.25);
+      transform: translateY(-2px);
+    }
+    #startBtn:focus-visible {
+      outline: 2px solid #fff;
+      outline-offset: 4px;
+    }
+    .intro-note {
+      margin-top: 21px;
+      color: rgba(255, 255, 255, 0.38);
+      font-size: 9px;
+      letter-spacing: 3px;
+    }
+    @keyframes cardEntrance {
+      from { opacity: 0; transform: translateY(14px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes heartGlow {
+      0%, 100% { box-shadow: 0 0 18px rgba(255, 77, 109, 0.1); }
+      50% { box-shadow: 0 0 30px rgba(255, 77, 109, 0.28); }
+    }
+    @media (max-width: 480px) {
+      .intro-card {
+        padding: 40px 22px 30px;
+      }
+      #startBtn {
+        min-width: 0;
+        width: 100%;
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .intro-card,
+      .intro-heart {
+        animation: none;
+      }
+    }
+    /* Optional: Agar direct browser se photo/song change karna ho */
+    .controls {
+      position: fixed;
+      bottom: 15px;
+      right: 15px;
+      display: flex;
+      gap: 10px;
+      opacity: 0.25;
+      transition: opacity 0.3s;
+      z-index: 5;
+    }
+    .controls:hover {
+      opacity: 1;
+    }
+    .controls label {
+      background: #1f1f24;
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      cursor: pointer;
+      border: 1px solid #333;
+    }
+    input[type="file"] {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Start Screen -->
+  <div id="startScreen">
+    <div class="intro-card">
+      <div class="intro-heart" aria-hidden="true">♡</div>
+      <p class="intro-eyebrow">A LITTLE SOMETHING </p>
+      <h1 class="intro-title">i created for u </h1>
+      <p class="intro-copy">an idea that started with imagination <br>and turned into something of its own</p>
+      <button id="startBtn"><span>TAP TO OPEN</span><span aria-hidden="true">✦</span></button>
+      <p class="intro-note">MADE for u </p>
+    </div>
+  </div>
+
+  <audio id="bgMusic" src="Akull%20-%20I%20Love%20You%20%28musify.club%29.mp3" preload="auto" loop></audio>
+
+  <!-- Canvas -->
+  <canvas id="canvas"></canvas>
+  <div id="photoStatus" role="status" aria-live="polite"></div>
+
+  <!-- Quick File Pickers (Bottom Right Corner) -->
+  <div class="controls">
+    <label>Change Photo <input type="file" id="imgInput" accept="image/*"></label>
+    <label>Change Song <input type="file" id="songInput" accept="audio/*"></label>
+  </div>
+
+  <script>
+    // ================= CUSTOMIZATION SETTINGS =================
+    const FRIEND_NAME = "Saloni";   // <-- Yahan apni dost ka naam likhein
+    const PHOTO_PATH  = "photo.jpeg"; // <-- Photo ka file name
+    const PARTICLE_GAP = 6;          // <-- Chhota number = zyada clear face
+    const FONT_SIZE    = 6;          // <-- Letters ka size
+    const MUSIC_START_SECONDS = 0;
+    const FORMATION_STAGGER_FRAMES = 90;
+    // ==========================================================
+
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d");
+    const startScreen = document.getElementById("startScreen");
+    const startBtn = document.getElementById("startBtn");
+    const bgMusic = document.getElementById("bgMusic");
+    const photoStatus = document.getElementById("photoStatus");
+    let musicStartSeconds = MUSIC_START_SECONDS;
+
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+
+    let particles = [];
+    let isStarted = false;
+    let activePhoto = null;
+    let mouse = { x: -9999, y: -9999, radius: 75 };
+
+    window.addEventListener("mousemove", (e) => {
+      mouse.x = e.clientX;
+      mouse.y = e.clientY;
+    });
+
+    window.addEventListener("mouseleave", () => {
+      mouse.x = -9999;
+      mouse.y = -9999;
+    });
+
+    class Particle {
+      constructor(targetX, targetY, color, char) {
+        // Letters screen ke chaaron edges se aakar portrait banayenge
+        const edge = Math.floor(Math.random() * 4);
+        if (edge === 0) {
+          this.x = Math.random() * canvas.width;
+          this.y = -FONT_SIZE;
+        } else if (edge === 1) {
+          this.x = canvas.width + FONT_SIZE;
+          this.y = Math.random() * canvas.height;
+        } else if (edge === 2) {
+          this.x = Math.random() * canvas.width;
+          this.y = canvas.height + FONT_SIZE;
+        } else {
+          this.x = -FONT_SIZE;
+          this.y = Math.random() * canvas.height;
+        }
+        this.targetX = targetX;
+        this.targetY = targetY;
+        this.color = color;
+        this.char = char;
+        this.vx = 0;
+        this.vy = 0;
+        this.ease = 0.0015 + Math.random() * 0.001;
+        this.delay = Math.random() * FORMATION_STAGGER_FRAMES;
+      }
+
+      update() {
+        if (this.delay > 0) {
+          this.delay--;
+          return;
+        }
+
+        // Mouse hover par gentle repel effect
+        const dx = mouse.x - this.x;
+        const dy = mouse.y - this.y;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+
+        if (dist < mouse.radius) {
+          const angle = Math.atan2(dy, dx);
+          const force = (mouse.radius - dist) / mouse.radius;
+          this.vx -= Math.cos(angle) * force * 4;
+          this.vy -= Math.sin(angle) * force * 4;
+        }
+
+        // Target position ki taraf wapas aana
+        this.vx += (this.targetX - this.x) * this.ease;
+        this.vy += (this.targetY - this.y) * this.ease;
+
+        // Friction
+        this.vx *= 0.82;
+        this.vy *= 0.82;
+
+        this.x += this.vx;
+        this.y += this.vy;
+      }
+
+      draw() {
+        ctx.fillStyle = this.color;
+        ctx.fillText(this.char, this.x, this.y);
+      }
+    }
+
+    function createPortraitFromImage(img) {
+      particles = [];
+
+      // Offscreen canvas par image draw karke pixel colors nikalna
+      const offCanvas = document.createElement("canvas");
+      const offCtx = offCanvas.getContext("2d");
+
+      // Screen ke hisab se image ko fit karna
+      const maxHeight = canvas.height * 0.85;
+      const maxWidth = canvas.width * 0.85;
+      const scale = Math.min(maxWidth / img.width, maxHeight / img.height);
+
+      const drawWidth = Math.floor(img.width * scale);
+      const drawHeight = Math.floor(img.height * scale);
+
+      offCanvas.width = drawWidth;
+      offCanvas.height = drawHeight;
+      offCtx.drawImage(img, 0, 0, drawWidth, drawHeight);
+
+      const imageData = offCtx.getImageData(0, 0, drawWidth, drawHeight).data;
+
+      const offsetX = (canvas.width - drawWidth) / 2;
+      const offsetY = (canvas.height - drawHeight) / 2;
+
+      const cleanName = FRIEND_NAME.replace(/\s+/g, "").toUpperCase() || "LOVE";
+      let charIndex = 0;
+
+      for (let y = 0; y < drawHeight; y += PARTICLE_GAP) {
+        for (let x = 0; x < drawWidth; x += PARTICLE_GAP) {
+          const index = (y * drawWidth + x) * 4;
+          const r = imageData[index];
+          const g = imageData[index + 1];
+          const b = imageData[index + 2];
+          const a = imageData[index + 3];
+
+          // Brightness check (bilkul kaale background pixels ko chhod dena)
+          const brightness = (r + g + b) / 3;
+          if (a > 128 && brightness > 22) {
+            // Thoda color boost taaki dark background par chehra chamke
+            const boost = 1.3;
+            const nr = Math.min(255, Math.floor(r * boost));
+            const ng = Math.min(255, Math.floor(g * boost));
+            const nb = Math.min(255, Math.floor(b * boost));
+
+            const color = `rgb(${nr}, ${ng}, ${nb})`;
+            const char = cleanName[charIndex % cleanName.length];
+            charIndex++;
+
+            particles.push(new Particle(x + offsetX, y + offsetY, color, char));
+          }
+        }
+      }
+    }
+
+    function setActivePhoto(img) {
+      activePhoto = img;
+      createPortraitFromImage(img);
+      photoStatus.textContent = "";
+      photoStatus.style.display = "none";
+    }
+
+    function showPhotoError(message) {
+      photoStatus.textContent = message;
+      photoStatus.style.display = "block";
+    }
+
+    function playBackgroundMusic() {
+      const seekToStart = () => {
+        bgMusic.currentTime = musicStartSeconds;
+      };
+
+      if (bgMusic.readyState >= 1) {
+        seekToStart();
+      } else {
+        bgMusic.addEventListener("loadedmetadata", seekToStart, { once: true });
+      }
+
+      bgMusic.play().catch((err) => console.error("Audio play error:", err));
+    }
+
+    function animate() {
+      // Halka trail effect ke liye semi-transparent black fill
+      ctx.fillStyle = "rgba(8, 8, 10, 0.5)";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.font = `bold ${FONT_SIZE}px 'Courier New', monospace`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+
+      for (let i = 0; i < particles.length; i++) {
+        particles[i].update();
+        particles[i].draw();
+      }
+
+      requestAnimationFrame(animate);
+    }
+
+    // Default photo load karna
+    const img = new Image();
+    img.onload = () => {
+      if (!activePhoto) setActivePhoto(img);
+    };
+    img.onerror = () => showPhotoError(`Photo "${PHOTO_PATH}" load nahi hui. File name aur location check karein.`);
+    img.src = PHOTO_PATH;
+
+    // Start button click: Music + Animation shuru
+    startBtn.addEventListener("click", () => {
+      startScreen.style.opacity = "0";
+      setTimeout(() => {
+        startScreen.style.display = "none";
+      }, 600);
+
+      playBackgroundMusic();
+
+      if (!isStarted) {
+        isStarted = true;
+        animate();
+      }
+    });
+
+    // Browser se direct photo change karne ka option
+    document.getElementById("imgInput").addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        const newImg = new Image();
+        newImg.onload = () => setActivePhoto(newImg);
+        newImg.onerror = () => showPhotoError("Selected photo load nahi ho payi. Koi doosri image try karein.");
+        newImg.src = event.target.result;
+      };
+      reader.onerror = () => showPhotoError("Selected photo read nahi ho payi. Koi doosri image try karein.");
+      reader.readAsDataURL(file);
+    });
+
+    // Browser se direct song change karne ka option
+    document.getElementById("songInput").addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      musicStartSeconds = 0;
+      bgMusic.src = URL.createObjectURL(file);
+      bgMusic.load();
+      playBackgroundMusic();
+    });
+
+    window.addEventListener("resize", () => {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      if (activePhoto) {
+        createPortraitFromImage(activePhoto);
+      }
+    });
+  </script>
+</body>
+</html>
